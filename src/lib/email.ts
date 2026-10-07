@@ -270,4 +270,57 @@ export async function sendOrderFulfillmentEmail(order: {
   });
 }
 
+export async function sendInvoiceEmail(params: {
+  customerEmail: string;
+  customerName?: string | null;
+  invoiceNumber: string;
+  orderNumber: string;
+  vendorName: string;
+  totalKobo: number;
+  dueAt: Date;
+  publicToken: string;
+  inventoryReserved: boolean;
+}) {
+  const url = `${getAppUrl()}/invoice/${params.publicToken}`;
+  const formattedTotal = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(params.totalKobo / 100).replace("NGN", "₦");
+
+  const dueString = params.dueAt.toLocaleString("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  const html = emailLayout({
+    title: `Invoice #${params.invoiceNumber}`,
+    previewText: `Invoice for ${formattedTotal} from ${params.vendorName}`,
+    bodyHtml: `
+      <p>Hello${params.customerName ? ` ${params.customerName}` : ""},</p>
+      <p>Your invoice for order <strong>#${params.orderNumber}</strong> with <strong>${params.vendorName}</strong> is ready for payment.</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 8px;"><strong>Invoice:</strong> #${params.invoiceNumber}</p>
+        <p style="margin: 0 0 8px;"><strong>Total Due:</strong> ${formattedTotal}</p>
+        <p style="margin: 0 0 8px;"><strong>Payment Due:</strong> ${dueString}</p>
+        <p style="margin: 0; font-size: 13px; color: #64748b;">
+          ${params.inventoryReserved ? "🔒 Your items are reserved until the due date." : "⚡ Availability is checked upon payment."}
+        </p>
+      </div>
+      <p>Click below to review the invoice and complete payment securely via Paystack.</p>
+    `,
+    actionButton: {
+      label: "View & Pay Invoice",
+      url,
+    },
+  });
+
+  await sendEmail({
+    to: params.customerEmail,
+    subject: `Invoice #${params.invoiceNumber} from ${params.vendorName} (${formattedTotal})`,
+    html,
+  });
+}
+
+
 

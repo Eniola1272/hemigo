@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceAuthRateLimit } from "@/lib/auth/rate-limit";
 import { db } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { emailLayout, sendEmail } from "@/lib/email";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -61,16 +61,46 @@ export async function POST(request: Request) {
   const safe = Object.fromEntries(
     Object.entries(inquiryData).map(([key, value]) => [key, escapeHtml(value)]),
   );
+  const adminHtml = emailLayout({
+    title: `Contact Inquiry: ${safe.subject}`,
+    previewText: `New message from ${safe.name} regarding ${safe.topic}`,
+    bodyHtml: `
+      <p>A new contact inquiry was submitted on Hemigo:</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 8px;"><strong>From:</strong> ${safe.name} (${safe.email})</p>
+        <p style="margin: 0 0 8px;"><strong>Topic:</strong> ${safe.topic}</p>
+        <p style="margin: 0 0 8px;"><strong>Subject:</strong> ${safe.subject}</p>
+        <p style="margin: 0 0 8px;"><strong>Message:</strong></p>
+        <p style="margin: 0; color: #334155; white-space: pre-wrap;">${safe.message}</p>
+      </div>
+      <p style="font-size: 12px; color: #64748b;">Inquiry ID: ${inquiry.id}</p>
+    `,
+  });
+
+  const userHtml = emailLayout({
+    title: "We received your message",
+    previewText: `Thanks for contacting Hemigo regarding ${safe.subject}`,
+    bodyHtml: `
+      <p>Hi <strong>${safe.name}</strong>,</p>
+      <p>Thanks for contacting Hemigo about <strong>“${safe.subject}”</strong>. We have received your inquiry and our support team will review it and reply as soon as possible.</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 6px;"><strong>Topic:</strong> ${safe.topic}</p>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">Reference: #${inquiry.id.slice(-8).toUpperCase()}</p>
+      </div>
+      <p>Need urgent assistance? You can also reply directly to this email.</p>
+    `,
+  });
+
   const deliveries = await Promise.allSettled([
     sendEmail({
       to: supportEmail,
       subject: `[Hemigo contact] ${parsed.data.subject}`,
-      html: `<p><strong>From:</strong> ${safe.name} (${safe.email})</p><p><strong>Topic:</strong> ${safe.topic}</p><p>${safe.message.replace(/\n/g, "<br>")}</p><p>Reference: ${inquiry.id}</p>`,
+      html: adminHtml,
     }),
     sendEmail({
       to: parsed.data.email,
       subject: "We received your Hemigo message",
-      html: `<p>Hi ${safe.name},</p><p>Thanks for contacting Hemigo about “${safe.subject}”. We have received your message and will reply as soon as possible.</p><p>Reference: ${inquiry.id}</p>`,
+      html: userHtml,
     }),
   ]);
   for (const delivery of deliveries) {
