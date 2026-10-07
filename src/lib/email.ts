@@ -220,3 +220,54 @@ export async function sendVendorOrderNotificationEmail(order: {
   });
 }
 
+export async function sendOrderFulfillmentEmail(order: {
+  customerEmail: string;
+  customerName?: string | null;
+  orderNumber: string;
+  publicToken: string;
+  fulfillmentType: string;
+  vendorName: string;
+  instructionsOrAddress?: string | null;
+}) {
+  if (!order.customerEmail) return;
+  const url = `${getAppUrl()}/order/${order.publicToken}`;
+  const isPickup = order.fulfillmentType?.toLowerCase() === "pickup";
+  const title = isPickup
+    ? `Your order #${order.orderNumber} is ready for pickup!`
+    : `Your order #${order.orderNumber} has been fulfilled!`;
+
+  const detailsHtml = order.instructionsOrAddress
+    ? `<div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 6px; font-weight: 700; color: #0f172a;">${isPickup ? "Pickup Instructions & Location:" : "Delivery Address:"}</p>
+        <p style="margin: 0; color: #334155;">${order.instructionsOrAddress}</p>
+       </div>`
+    : "";
+
+  const html = emailLayout({
+    title,
+    previewText: isPickup
+      ? `Good news! Your order with ${order.vendorName} is ready for pickup.`
+      : `Good news! Your order with ${order.vendorName} has been fulfilled.`,
+    bodyHtml: `
+      <p>Hello${order.customerName ? ` ${order.customerName}` : ""},</p>
+      <p>Great news! <strong>${order.vendorName}</strong> has updated the fulfillment status of your order <strong>#${order.orderNumber}</strong>:</p>
+      <p style="font-weight: 700; color: #4338ca; font-size: 16px;">
+        ${isPickup ? "🎉 Ready for Pickup" : "🚚 Dispatched / Fulfilled"}
+      </p>
+      ${detailsHtml}
+      <p>You can view full tracking details, download your receipt, or message the seller at any time.</p>
+    `,
+    actionButton: {
+      label: "View Order Status",
+      url,
+    },
+  });
+
+  await sendEmail({
+    to: order.customerEmail,
+    subject: `Order #${order.orderNumber} update from ${order.vendorName}`,
+    html,
+  });
+}
+
+
