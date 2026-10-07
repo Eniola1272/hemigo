@@ -322,5 +322,41 @@ export async function sendInvoiceEmail(params: {
   });
 }
 
+export async function sendNewMessageNotificationEmail(params: {
+  recipientEmail: string;
+  recipientName?: string | null;
+  senderName: string;
+  conversationSubject: string;
+  messageBody: string;
+  conversationId: string;
+}) {
+  const url = `${getAppUrl()}/messages/${params.conversationId}`;
+  const preview =
+    params.messageBody.length > 250
+      ? `${params.messageBody.slice(0, 250)}...`
+      : params.messageBody;
 
+  const html = emailLayout({
+    title: `New message from ${params.senderName}`,
+    previewText: `${params.senderName}: "${preview}"`,
+    bodyHtml: `
+      <p>Hello${params.recipientName ? ` ${params.recipientName}` : ""},</p>
+      <p>You have received a new message regarding <strong>${params.conversationSubject}</strong>:</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0; border-left: 4px solid #4338ca;">
+        <p style="margin: 0 0 6px; font-weight: 700; color: #0f172a; font-size: 13px;">${params.senderName} wrote:</p>
+        <p style="margin: 0; white-space: pre-wrap; font-size: 14px; color: #334155;">${preview}</p>
+      </div>
+      <p>Click below to open your chat and reply directly.</p>
+    `,
+    actionButton: {
+      label: "Reply on Hemigo",
+      url,
+    },
+  });
 
+  await sendEmail({
+    to: params.recipientEmail,
+    subject: `💬 New message from ${params.senderName}: ${params.conversationSubject}`,
+    html,
+  });
+}

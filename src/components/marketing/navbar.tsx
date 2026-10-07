@@ -10,10 +10,12 @@ type NavbarUser={name:string;hasVendor:boolean}|null;
 
 export function Navbar({user=null}:{user?:NavbarUser}) {
   const [open, setOpen] = useState(false);
-  const links=user
-    ? [["Explore","/explore"],["Docs","/docs"],[user.hasVendor?"My Hemigos":"My purchases",user.hasVendor?"/dashboard/windows":"/purchases"]]
-    : [["Explore","/explore"],["How it works","/#how"],["Docs","/docs"],["Pricing","/#pricing"],["About","/about"]];
-  const mobileLinks=user?[...links,["Messages","/messages"]]:links;
+  const links = user
+    ? user.hasVendor
+      ? [["Explore", "/explore"], ["My Purchases", "/purchases"], ["My Hemigos", "/dashboard/windows"], ["Docs", "/docs"]]
+      : [["Explore", "/explore"], ["My Purchases", "/purchases"], ["Docs", "/docs"]]
+    : [["Explore", "/explore"], ["How it works", "/#how"], ["Docs", "/docs"], ["Pricing", "/#pricing"], ["About", "/about"]];
+  const mobileLinks = user ? [...links, ["Messages", "/messages"]] : links;
   const actions=user
     ? <><Button href={user.hasVendor?"/dashboard":"/onboarding"}>{user.hasVendor?"Dashboard":"Start selling"}</Button><span className="grid size-9 place-items-center rounded-full bg-indigo-100 text-xs font-extrabold text-indigo-700">{user.name.split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span></>
     : <><Button href="/login" tone="ghost">Log in</Button><Button href="/signup">Start selling</Button></>;
