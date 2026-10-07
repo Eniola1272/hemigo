@@ -7,6 +7,7 @@ import { createSession, hashToken } from "@/lib/auth/session";
 import { sendVerificationEmail } from "@/lib/email";
 import { notifyAdminNewUser } from "@/lib/admin-notifications";
 import { enforceAuthRateLimit } from "@/lib/auth/rate-limit";
+import { getAppUrl } from "@/lib/url";
 
 export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(await request.json());
@@ -33,7 +34,8 @@ export async function POST(request: Request) {
       expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
     },
   });
-  const verificationUrl = `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/auth/verify-email?token=${verificationToken}`;
+  const appUrl = getAppUrl(request);
+  const verificationUrl = `${appUrl}/api/auth/verify-email?token=${verificationToken}`;
   try {
     await sendVerificationEmail({
       to: user.email,

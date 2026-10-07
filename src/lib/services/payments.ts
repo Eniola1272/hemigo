@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { sendOrderReceiptEmail } from "@/lib/email";
 import { randomBytes } from "node:crypto";
 import { reserveInventoryBeforePayment } from "@/lib/services/inventory";
+import { getAppUrl } from "@/lib/url";
 
 type PaystackInit = { authorization_url: string; access_code: string; reference: string };
 
@@ -20,8 +21,7 @@ export async function initializePaystackPayment(orderId: string) {
     try{await sendOrderReceiptEmail(paidOrder)}catch(error){console.error("Receipt email failed",error)}
     return { authorization_url: `/order/${order.publicToken}/success`, access_code: "local", reference };
   }
-  if (!secret) throw new Error("Paystack is not configured.");
-  const response = await fetch("https://api.paystack.co/transaction/initialize", { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: JSON.stringify({ email: order.customerEmail, amount: order.totalKobo, reference, subaccount: order.vendor.paystackSubaccountCode || undefined, callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/order/${order.publicToken}/success`, metadata: { orderId: order.id, publicToken: order.publicToken } }) });
+  const response = await fetch("https://api.paystack.co/transaction/initialize", { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: JSON.stringify({ email: order.customerEmail, amount: order.totalKobo, reference, subaccount: order.vendor.paystackSubaccountCode || undefined, callback_url: `${getAppUrl()}/order/${order.publicToken}/success`, metadata: { orderId: order.id, publicToken: order.publicToken } }) });
   const result = await response.json() as { status: boolean; message: string; data: PaystackInit };
   if (!response.ok || !result.status) throw new Error(result.message || "Could not start payment.");
   await db.payment.create({ data: { orderId: order.id, providerReference: reference, amountKobo: order.totalKobo } });

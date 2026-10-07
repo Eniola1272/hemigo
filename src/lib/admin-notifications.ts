@@ -1,4 +1,5 @@
 import { sendEmail, emailLayout } from "@/lib/email";
+import { getAppUrl } from "@/lib/url";
 
 interface NewUserParams {
   name?: string | null;
@@ -93,7 +94,7 @@ export async function notifyAdminNewUser({ name, email, provider }: NewUserParam
       `,
       actionButton: {
         label: "View Users in Dashboard",
-        url: `${process.env.NEXT_PUBLIC_APP_URL || "https://hemigo.com.ng"}/dashboard/customers`,
+        url: `${getAppUrl()}/dashboard/customers`,
       },
     }),
   }).catch((err) => console.warn("[Admin email alert error]", err));
@@ -126,7 +127,7 @@ export async function notifyAdminNewStore({
     process.env.CONTACT_EMAIL ||
     "hello@hemigo.com.ng";
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://hemigo.com.ng";
+  const appUrl = getAppUrl();
   const storeUrl = `${appUrl}/${slug}`;
 
   // 1. Email notification

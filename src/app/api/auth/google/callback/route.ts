@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { createSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { notifyAdminNewUser } from "@/lib/admin-notifications";
+import { getAppUrl } from "@/lib/url";
 type GoogleUser={sub:string;email:string;email_verified:boolean;name?:string};
 export async function GET(request:Request){
   const url=new URL(request.url);
@@ -19,12 +20,7 @@ export async function GET(request:Request){
   
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
-  const proto = request.headers.get("x-forwarded-proto") || (request.url.startsWith("https") ? "https" : "http");
-  const fallbackOrigin = new URL(request.url).origin;
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes("localhost") && process.env.NODE_ENV === "production")
-    ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")
-    : (host ? `${proto}://${host}` : fallbackOrigin);
+  const appUrl = getAppUrl(request);
 
   if(!clientId||!clientSecret) {
     console.error("[Google OAuth Callback] Missing Google credentials");

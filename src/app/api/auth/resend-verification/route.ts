@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { hashToken } from "@/lib/auth/session";
 import { enforceAuthRateLimit } from "@/lib/auth/rate-limit";
 import { sendVerificationEmail } from "@/lib/email";
+import { getAppUrl } from "@/lib/url";
 
 export async function POST(request: Request) {
   try {
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
       },
     });
 
-    const verificationUrl = `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/auth/verify-email?token=${verificationToken}`;
+    const appUrl = getAppUrl(request);
+    const verificationUrl = `${appUrl}/api/auth/verify-email?token=${verificationToken}`;
 
     await sendVerificationEmail({
       to: user.email,

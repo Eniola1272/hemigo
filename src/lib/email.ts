@@ -1,3 +1,5 @@
+import { getAppUrl } from "@/lib/url";
+
 export function emailLayout({
   title,
   previewText,
@@ -149,7 +151,7 @@ export async function sendOrderReceiptEmail(order: {
   vendorName?: string;
 }) {
   if (!order.customerEmail) return;
-  const url = `${process.env.NEXT_PUBLIC_APP_URL}/receipt/${order.publicToken}`;
+  const url = `${getAppUrl()}/receipt/${order.publicToken}`;
   const html = emailLayout({
     title: `Payment Receipt #${order.orderNumber}`,
     previewText: `Payment confirmed for order #${order.orderNumber}`,
