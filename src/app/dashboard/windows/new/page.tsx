@@ -36,5 +36,21 @@ export default function NewWindow(){
   {step===0&&details.mode==="LAUNCH"&&<p className="mt-3 text-sm text-slate-500">Opening, closing and fulfillment times use your device’s local timezone.</p>}
   {step===1&&<section className="card overflow-hidden"><div className="p-6"><h2 className="text-2xl font-bold">What are you selling?</h2></div>{products.length===0?<div className="border-t p-8 text-center"><p className="text-slate-500">Add a product before creating a window.</p><Button href="/dashboard/products/new" className="mt-4">Add product</Button></div>:<div className="divide-y">{products.map(product=>{const s=selections[product.id];if(!s)return null;return <div key={product.id} className="grid gap-4 p-5 sm:grid-cols-[auto_1fr_1fr_1fr]"><input type="checkbox" checked={s.selected} onChange={e=>updateSelection(product.id,{selected:e.target.checked})} className="size-5 accent-indigo-700"/><div><strong>{product.name}</strong><p className="text-sm text-slate-500">{formatNaira(product.defaultPrice)}</p></div><Field label="Price (₦)"><Input type="number" value={s.priceNaira} onChange={e=>updateSelection(product.id,{priceNaira:Number(e.target.value)})}/></Field><Field label="Available"><Input type="number" value={s.inventoryLimit} onChange={e=>updateSelection(product.id,{inventoryLimit:Number(e.target.value)})}/></Field></div>})}</div>}</section>}
   {step===2&&<div className="grid gap-5 lg:grid-cols-2"><section className="card p-6"><p className="eyebrow text-indigo-700">Ready to publish</p><h2 className="mt-3 text-2xl font-bold">{details.name||"Untitled window"}</h2><div className="mt-6 space-y-3 border-y py-5 text-sm">{details.mode==="LAUNCH"?<><p className="flex justify-between"><span>Opens</span><strong>{new Date(details.opensAt).toLocaleString()}</strong></p><p className="flex justify-between"><span>Closes</span><strong>{new Date(details.closesAt).toLocaleString()}</strong></p></>:<p className="flex justify-between"><span>Availability</span><strong>Always open</strong></p>}<p className="flex justify-between"><span>Products</span><strong>{selected.length}</strong></p><p className="flex justify-between"><span>Payment</span><strong>{details.allowPayLater?"Pay now or invoice":"Pay now"}</strong></p></div></section><section className={`rounded-[16px] p-7 ${details.theme==="HYPE"?"bg-zinc-900 text-white":"bg-amber-50"}`}><p className="eyebrow text-amber-600">{details.mode==="SHOP"?"Always available":"Orders open soon"}</p><h3 className="mt-4 text-3xl font-bold">{details.headline||details.name}</h3><p className="mt-3 opacity-70">{details.description}</p></section></div>}
-  {error&&<p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}<div className="mt-7 flex justify-end"><Button disabled={(step===1&&!selected.length)||busy} onClick={()=>step<2?setStep(step+1):publish()}>{step<2?"Continue":busy?"Publishing…":"Publish selling window"}<ArrowRight size={17}/></Button></div></div>;
+  {error && (
+    <div role="alert" className="mt-5 flex flex-col gap-3 rounded-lg bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+      <span>{error}</span>
+      {error.toLowerCase().includes("billing") && (
+        <Button href="/dashboard/billing" tone="secondary" size="sm" className="shrink-0">
+          Go to Billing
+        </Button>
+      )}
+    </div>
+  )}
+  <div className="mt-7 flex justify-end">
+    <Button disabled={(step === 1 && !selected.length) || busy} onClick={() => (step < 2 ? setStep(step + 1) : publish())}>
+      {step < 2 ? "Continue" : busy ? "Publishing…" : "Publish selling window"}
+      <ArrowRight size={17} />
+    </Button>
+  </div>
+</div>;
 }

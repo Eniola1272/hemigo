@@ -172,3 +172,51 @@ export async function sendOrderReceiptEmail(order: {
     html,
   });
 }
+
+export async function sendVendorOrderNotificationEmail(order: {
+  orderNumber: string;
+  totalKobo: number;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  fulfillmentType?: string;
+  vendorEmail: string;
+  vendorName: string;
+  itemCount?: number;
+  orderId?: string;
+}) {
+  if (!order.vendorEmail) return;
+  const url = `${getAppUrl()}/dashboard/orders`;
+  const formattedTotal = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(order.totalKobo / 100).replace("NGN", "₦");
+
+  const html = emailLayout({
+    title: `New Order #${order.orderNumber} Received!`,
+    previewText: `You just received a new order of ${formattedTotal} on Hemigo`,
+    bodyHtml: `
+      <p>Congratulations <strong>${order.vendorName}</strong>!</p>
+      <p>You have received a new paid order on Hemigo:</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 8px;"><strong>Order:</strong> #${order.orderNumber}</p>
+        <p style="margin: 0 0 8px;"><strong>Total Paid:</strong> ${formattedTotal}</p>
+        <p style="margin: 0 0 8px;"><strong>Customer:</strong> ${order.customerName || "Customer"} ${order.customerEmail ? `(${order.customerEmail})` : ""}</p>
+        <p style="margin: 0 0 8px;"><strong>Items:</strong> ${order.itemCount ?? 1}</p>
+        <p style="margin: 0;"><strong>Fulfillment:</strong> ${order.fulfillmentType || "Standard"}</p>
+      </div>
+      <p>Please check your vendor dashboard to prepare this order and manage fulfillment.</p>
+    `,
+    actionButton: {
+      label: "View in Dashboard",
+      url,
+    },
+  });
+
+  await sendEmail({
+    to: order.vendorEmail,
+    subject: `🎉 New Order #${order.orderNumber} (${formattedTotal})`,
+    html,
+  });
+}
+

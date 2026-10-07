@@ -1,22 +1,41 @@
-import Link from "next/link";
-import { filterSellingWindows, resolveWindowFilter, windowFilters } from "@/lib/window-filters";
-import { ArrowRight, CalendarDays, Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { formatNaira } from "@/lib/utils";
 import { requireVendor } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { effectiveWindowStatus } from "@/lib/commerce";
+import { WindowList } from "@/components/dashboard/window-list";
 
-export default async function WindowsPage({ searchParams }: { searchParams: Promise<{ status?: string | string[] }> }) {
+export default async function WindowsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string | string[] }>;
+}) {
   const { status } = await searchParams;
-  const filter = resolveWindowFilter(status);
+  const initialFilterValue = typeof status === "string" ? status : "all";
   const { vendor } = await requireVendor();
-  const windows = await db.sellingWindow.findMany({ where: { vendorId: vendor.id }, include: { orders: { where: { status: "PAID" }, select: { totalKobo: true } }, _count: { select: { orders: true } } }, orderBy: { createdAt: "desc" } });
-  const now = new Date();
-  const filteredWindows = filterSellingWindows(windows, status, now);
-  return <div className="space-y-7"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h1 className="text-3xl font-bold tracking-[-.04em]">Selling windows</h1><p className="mt-2 text-slate-500">Open, close, and track every batch from one place.</p></div><Button href="/dashboard/windows/new"><Plus size={18}/>Create window</Button></div>
-    <nav aria-label="Filter selling windows" className="hide-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200">{windowFilters.map((tab)=><Link key={tab.value} href={tab.value==="all"?"/dashboard/windows":`/dashboard/windows?status=${tab.value}`} scroll={false} prefetch={false} aria-current={filter.value===tab.value?"page":undefined} className={`focus-ring shrink-0 border-b-2 px-3 py-3 text-sm font-semibold ${filter.value===tab.value?"border-indigo-700 text-indigo-700":"border-transparent text-slate-500 hover:text-slate-900"}`}>{tab.label}</Link>)}</nav>
-    {windows.length===0?<div className="card p-12 text-center"><h2 className="text-xl font-bold">Your first selling window starts here.</h2><Button href="/dashboard/windows/new" className="mt-5">Create selling window</Button></div>:filteredWindows.length===0?<div className="card p-12 text-center"><h2 className="text-xl font-bold">{filter.value==="drafts"?"No draft windows yet.":`No ${filter.label.toLowerCase()} windows right now.`}</h2><p className="mt-2 text-slate-500">Try another filter to see your selling windows.</p><Button href="/dashboard/windows" tone="secondary" className="mt-5">View all windows</Button></div>:<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filteredWindows.map((item)=>{const effective=effectiveWindowStatus(item, now);const revenue=item.orders.reduce((sum,o)=>sum+o.totalKobo,0);const timing=effective==="DRAFT"?"Not published":effective==="CLOSED"?"Closed":item.mode==="SHOP"?"Always open":effective==="LIVE"&&item.closesAt?`Closes ${item.closesAt.toLocaleString()}`:effective==="UPCOMING"&&item.opensAt?`Opens ${item.opensAt.toLocaleString()}`:item.closesAt?`Closed ${item.closesAt.toLocaleDateString()}`:"Not scheduled";return <article key={item.id} className="card group overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(15,23,42,.07)]"><div className={`h-1.5 ${effective === "LIVE" ? "bg-emerald-500" : effective === "UPCOMING" ? "bg-indigo-600" : "bg-slate-200"}`}/><div className="p-5"><div className="flex items-start justify-between gap-4"><div className="flex gap-2"><Badge tone={effective === "LIVE"?"success":effective === "UPCOMING"?"indigo":"neutral"}>{effective}</Badge><Badge tone="neutral">{item.mode}</Badge></div><Link href={`/dashboard/windows/${item.id}`} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 transition" aria-label="Edit window" title="Edit window"><Pencil size={16}/></Link></div><Link href={`/dashboard/windows/${item.id}`} className="block group-hover:text-indigo-600 transition"><h2 className="mt-5 text-xl font-bold tracking-tight">{item.name}</h2></Link><p className="mt-2 flex items-center gap-2 text-sm text-slate-500"><CalendarDays size={15}/>{timing}</p><div className="mt-7 grid grid-cols-2 gap-3 rounded-[10px] bg-slate-50 p-4"><div><span className="text-xs text-slate-500">Orders</span><strong className="mt-1 block">{item._count.orders}</strong></div><div><span className="text-xs text-slate-500">Revenue</span><strong className="mt-1 block">{formatNaira(revenue)}</strong></div></div><div className="mt-4 flex gap-2"><Button href={`/dashboard/windows/${item.id}`} tone="secondary" size="sm" className="flex-1"><Pencil size={14}/>Edit</Button><Button href={`/dashboard/windows/${item.id}/fulfillment`} tone="ghost" size="sm" className="flex-1">Fulfillment<ArrowRight size={14}/></Button></div></div></article>})}</div>}
-  </div>;
+  const windows = await db.sellingWindow.findMany({
+    where: { vendorId: vendor.id },
+    include: {
+      orders: { where: { status: "PAID" }, select: { totalKobo: true } },
+      _count: { select: { orders: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return (
+    <div className="space-y-7">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-3xl font-bold tracking-[-.04em]">Selling windows</h1>
+          <p className="mt-2 text-slate-500">Open, close, and track every batch from one place.</p>
+        </div>
+        <Button href="/dashboard/windows/new">
+          <Plus size={18} />
+          Create window
+        </Button>
+      </div>
+
+      <WindowList initialWindows={windows} initialFilterValue={initialFilterValue} />
+    </div>
+  );
 }
+

@@ -10,7 +10,7 @@ import { cn, initials } from "@/lib/utils";
 const navItems = [["Overview","/dashboard"],["Windows","/dashboard/windows"],["Products","/dashboard/products"],["Events","/dashboard/events"],["Orders","/dashboard/orders"],["Customers","/dashboard/customers"],["Messages","/messages"],["Payouts","/dashboard/payouts"],["Billing","/dashboard/billing"]] as const;
 const icons = [LayoutGrid, BarChart3, Package2, Ticket, ReceiptText, Users, MessageCircle, WalletCards, CreditCard];
 
-export function DashboardShell({ children, workspace, userName, category, openOrders, unreadMessages }: { children: React.ReactNode; workspace: string; userName: string; category: string; openOrders: number; unreadMessages: number }) {
+export function DashboardShell({ children, workspace, userName, category, openOrders, unreadMessages, subscriptionPastDue }: { children: React.ReactNode; workspace: string; userName: string; category: string; openOrders: number; unreadMessages: number; subscriptionPastDue?: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const pageName = navItems.find(([,href]) => href === pathname)?.[0] ?? (pathname.includes("fulfillment") ? "Fulfillment" : pathname.includes("/new") ? "New selling window" : "Hemigo");
@@ -24,6 +24,15 @@ export function DashboardShell({ children, workspace, userName, category, openOr
       </aside>
       {open && <button className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={()=>setOpen(false)} aria-label="Close navigation overlay"/>}
       <div className="lg:pl-[252px]">
+        {subscriptionPastDue && (
+          <div className="bg-amber-600 px-4 py-2 text-center text-xs font-semibold text-white">
+            ⚠️ Your subscription or trial has expired.{" "}
+            <Link href="/dashboard/billing" className="underline font-bold hover:text-amber-100">
+              Activate Hemigo Vendor in Billing
+            </Link>{" "}
+            to publish new selling windows.
+          </div>
+        )}
         <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-lg sm:px-7 lg:px-10"><div className="flex items-center gap-3"><button onClick={()=>setOpen(true)} className="rounded-lg p-2 text-slate-600 lg:hidden" aria-label="Open navigation"><Menu size={21}/></button><p className="text-sm font-bold text-slate-800">{pageName}</p></div><div className="flex items-center gap-2"><Link href="/dashboard/windows" className="focus-ring hidden items-center gap-2 rounded-[9px] px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:flex"><Store size={17}/>View store</Link><span className="relative grid size-9 place-items-center rounded-full bg-indigo-100 text-xs font-extrabold text-indigo-700">{initials(userName)}<span className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-white bg-emerald-500"/></span></div></header>
         <main className="mx-auto max-w-[1440px] p-4 sm:p-7 lg:p-10">{children}</main>
       </div>

@@ -1,8 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { finalizeSuccessfulPayment } from "@/lib/services/payments";
+import { finalizeSuccessfulPayment, notifyOrderPaid } from "@/lib/services/payments";
 import { db } from "@/lib/db";
-import { sendOrderReceiptEmail } from "@/lib/email";
 import { activateSubscriptionPayment, linkProviderSubscription, updateSubscriptionStatus } from "@/lib/services/subscriptions";
 
 type PaystackEvent = { event: string; data: { reference?: string; status?: string; amount?: number; subscription_code?: string; email_token?: string; customer?: { email?: string }; subscription?: { subscription_code?: string } } };
@@ -21,7 +20,13 @@ export async function POST(request: Request) {
   if (existing?.processed) return NextResponse.json({ received: true, duplicate: true });
   await db.webhookEvent.upsert({ where: { eventKey }, update: {}, create: { eventKey, eventType: event.event, payload: event } });
   try {
-    if (event.event === "charge.success" && event.data.status === "success"&&event.data.reference&&typeof event.data.amount==="number") {const subscription=await activateSubscriptionPayment(event.data.reference,undefined,{subscription_code:event.data.subscription_code,email_token:event.data.email_token});if(!subscription){const order=await finalizeSuccessfulPayment(event.data.reference, event, event.data.amount);try{await sendOrderReceiptEmail(order)}catch(error){console.error("Receipt email failed",error)}}}
+    if (event.event === "charge.success" && event.data.status === "success" && event.data.reference && typeof event.data.amount === "number") {
+      const subscription = await activateSubscriptionPayment(event.data.reference, undefined, { subscription_code: event.data.subscription_code, email_token: event.data.email_token });
+      if (!subscription) {
+        const order = await finalizeSuccessfulPayment(event.data.reference, event, event.data.amount);
+        await notifyOrderPaid(order.id);
+      }
+    }
     if(event.event==="subscription.create"&&event.data.subscription_code&&event.data.customer?.email)await linkProviderSubscription(event.data.customer.email,{subscription_code:event.data.subscription_code,email_token:event.data.email_token});
     if(event.event==="subscription.disable"&&event.data.subscription_code)await updateSubscriptionStatus(event.data.subscription_code,"CANCELLED");
     if(event.event==="invoice.payment_failed"&&event.data.subscription?.subscription_code)await updateSubscriptionStatus(event.data.subscription.subscription_code,"PAST_DUE");

@@ -1,10 +1,49 @@
 import { db } from "@/lib/db";
-import { sendOrderReceiptEmail } from "@/lib/email";
+import { sendOrderReceiptEmail, sendVendorOrderNotificationEmail } from "@/lib/email";
 import { randomBytes } from "node:crypto";
 import { reserveInventoryBeforePayment } from "@/lib/services/inventory";
 import { getAppUrl } from "@/lib/url";
 
 type PaystackInit = { authorization_url: string; access_code: string; reference: string };
+
+export async function notifyOrderPaid(orderId: string) {
+  try {
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        vendor: { include: { owner: true } },
+        items: true,
+      },
+    });
+    if (!order) return;
+
+    if (order.customerEmail) {
+      await sendOrderReceiptEmail({
+        customerEmail: order.customerEmail,
+        orderNumber: order.orderNumber,
+        publicToken: order.publicToken,
+        vendorName: order.vendor.name,
+      }).catch((e) => console.error("Receipt email error:", e));
+    }
+
+    const vendorEmail = order.vendor.contactEmail || order.vendor.owner?.email;
+    if (vendorEmail) {
+      await sendVendorOrderNotificationEmail({
+        orderNumber: order.orderNumber,
+        totalKobo: order.totalKobo,
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        fulfillmentType: order.fulfillmentType,
+        vendorEmail,
+        vendorName: order.vendor.name,
+        itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
+        orderId: order.id,
+      }).catch((e) => console.error("Vendor order email error:", e));
+    }
+  } catch (error) {
+    console.error("Order notification dispatch error:", error);
+  }
+}
 
 export async function initializePaystackPayment(orderId: string) {
   await reserveInventoryBeforePayment(orderId);
@@ -17,8 +56,8 @@ export async function initializePaystackPayment(orderId: string) {
   const reference = `pay_${order.orderNumber}_${Date.now()}`;
   if (useLocalMock) {
     await db.payment.create({ data: { orderId: order.id, provider: "local-mock", providerReference: reference, amountKobo: order.totalKobo } });
-    const paidOrder=await finalizeSuccessfulPayment(reference, { localMock: true }, order.totalKobo);
-    try{await sendOrderReceiptEmail(paidOrder)}catch(error){console.error("Receipt email failed",error)}
+    const paidOrder = await finalizeSuccessfulPayment(reference, { localMock: true }, order.totalKobo);
+    await notifyOrderPaid(paidOrder.id);
     return { authorization_url: `/order/${order.publicToken}/success`, access_code: "local", reference };
   }
   const response = await fetch("https://api.paystack.co/transaction/initialize", { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: JSON.stringify({ email: order.customerEmail, amount: order.totalKobo, reference, subaccount: order.vendor.paystackSubaccountCode || undefined, callback_url: `${getAppUrl()}/order/${order.publicToken}/success`, metadata: { orderId: order.id, publicToken: order.publicToken } }) });

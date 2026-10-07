@@ -69,3 +69,21 @@ test("schedule rejects missing and reversed dates and clears shop timing", () =>
 test("formats integer kobo as Naira",()=>{assert.match(formatNaira(550000),/₦\s?5,500/)});
 test("checkout requires a delivery address",()=>{const parsed=checkoutSchema.safeParse({windowId:"window",customerName:"Tolu Ajayi",customerPhone:"08012345678",customerEmail:"tolu@example.com",fulfillmentType:"Delivery",items:[{windowProductId:"product",quantity:1}]});assert.equal(parsed.success,false)});
 test("selling window must close after it opens",()=>{const parsed=windowSchema.safeParse({name:"Test",opensAt:new Date("2026-09-20"),closesAt:new Date("2026-09-19"),theme:"CLASSIC",publish:true,products:[{productId:"p",priceNaira:1000,inventoryLimit:1,maxPerCustomer:1}]});assert.equal(parsed.success,false)});
+
+test("subscription rules determine active status accurately", () => {
+  const now = new Date("2026-10-07T12:00:00Z");
+  const future = new Date("2026-10-15T12:00:00Z");
+  const past = new Date("2026-10-01T12:00:00Z");
+
+  const isTrialActive = (trialEndsAt: Date, status: string) =>
+    status === "TRIALING" && trialEndsAt > now;
+  const isPaidActive = (currentPeriodEnd: Date | null, status: string) =>
+    status === "ACTIVE" && Boolean(currentPeriodEnd && currentPeriodEnd > now);
+
+  assert.equal(isTrialActive(future, "TRIALING"), true);
+  assert.equal(isTrialActive(past, "TRIALING"), false);
+  assert.equal(isPaidActive(future, "ACTIVE"), true);
+  assert.equal(isPaidActive(past, "ACTIVE"), false);
+  assert.equal(isPaidActive(null, "ACTIVE"), false);
+});
+

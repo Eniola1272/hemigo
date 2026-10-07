@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireVendor } from "@/lib/auth/session";
 import { windowSchema } from "@/lib/validation/vendor";
+import { getVendorSubscriptionStatus } from "@/lib/services/subscriptions";
+
 
 export async function GET(
   _: Request,
@@ -81,6 +83,16 @@ export async function PATCH(
       : parsed.data.closesAt! <= now
       ? "CLOSED"
       : "LIVE");
+
+  if (status !== "DRAFT") {
+    const subStatus = await getVendorSubscriptionStatus(vendor.id, vendor.createdAt);
+    if (!subStatus.isActive) {
+      return NextResponse.json(
+        { error: "Your subscription has expired. Please visit Billing to activate your subscription and publish selling windows." },
+        { status: 402 }
+      );
+    }
+  }
 
   const updatedWindow = await db.$transaction(async (tx) => {
     const win = await tx.sellingWindow.update({
