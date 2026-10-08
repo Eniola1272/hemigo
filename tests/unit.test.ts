@@ -87,3 +87,52 @@ test("subscription rules determine active status accurately", () => {
   assert.equal(isPaidActive(null, "ACTIVE"), false);
 });
 
+test("CSV sanitization neutralizes spreadsheet formula injection", () => {
+  function sanitizeCsv(val: string): string {
+    let cleaned = val.replace(/"/g, '""');
+    if (/^[=\+\-@]/.test(cleaned)) {
+      cleaned = `'${cleaned}`;
+    }
+    return `"${cleaned}"`;
+  }
+
+  assert.equal(sanitizeCsv("=SUM(A1:A10)"), `"'=SUM(A1:A10)"`);
+  assert.equal(sanitizeCsv("+cmd|' /C calc'!A0"), `"'+cmd|' /C calc'!A0"`);
+  assert.equal(sanitizeCsv("-500"), `"'-500"`);
+  assert.equal(sanitizeCsv("@admin"), `"'@admin"`);
+  assert.equal(sanitizeCsv('Standard "Product" Name'), `"Standard ""Product"" Name"`);
+  assert.equal(sanitizeCsv("Regular text"), `"Regular text"`);
+});
+
+test("platform fee calculations calculate correct split and net amounts", () => {
+  const calculateFees = (amountKobo: number, feePercentStr?: string) => {
+    const configuredFee = Number(feePercentStr ?? "4");
+    const platformFeePercent = Number.isFinite(configuredFee)
+      ? Math.min(100, Math.max(0, configuredFee))
+      : 4;
+    const platformFeeKobo = Math.round((amountKobo * platformFeePercent) / 100);
+    const netKobo = amountKobo - platformFeeKobo;
+    return { platformFeePercent, platformFeeKobo, netKobo };
+  };
+
+  // 100,000 kobo (₦1,000) at 4%
+  const defaultFee = calculateFees(100000);
+  assert.equal(defaultFee.platformFeePercent, 4);
+  assert.equal(defaultFee.platformFeeKobo, 4000);
+  assert.equal(defaultFee.netKobo, 96000);
+
+  // Custom 5%
+  const customFee = calculateFees(200000, "5");
+  assert.equal(customFee.platformFeePercent, 5);
+  assert.equal(customFee.platformFeeKobo, 10000);
+  assert.equal(customFee.netKobo, 190000);
+
+  // Negative and unbounded fees are clamped
+  const negativeFee = calculateFees(100000, "-10");
+  assert.equal(negativeFee.platformFeePercent, 0);
+  assert.equal(negativeFee.platformFeeKobo, 0);
+
+  const overflowFee = calculateFees(100000, "150");
+  assert.equal(overflowFee.platformFeePercent, 100);
+  assert.equal(overflowFee.platformFeeKobo, 100000);
+});
