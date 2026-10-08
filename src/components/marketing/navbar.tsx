@@ -6,7 +6,9 @@ import { Bell, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
-type NavbarUser={name:string;hasVendor:boolean}|null;
+import { UserAvatar } from "@/components/ui/user-avatar";
+
+type NavbarUser={name:string;hasVendor:boolean;avatarUrl?:string|null}|null;
 
 export function Navbar({user=null}:{user?:NavbarUser}) {
   const [open, setOpen] = useState(false);
@@ -17,7 +19,7 @@ export function Navbar({user=null}:{user?:NavbarUser}) {
     : [["Explore", "/explore"], ["How it works", "/#how"], ["Docs", "/docs"], ["Pricing", "/#pricing"], ["About", "/about"]];
   const mobileLinks = user ? [...links, ["Messages", "/messages"]] : links;
   const actions=user
-    ? <><Button href={user.hasVendor?"/dashboard":"/onboarding"}>{user.hasVendor?"Dashboard":"Start selling"}</Button><span className="grid size-9 place-items-center rounded-full bg-indigo-100 text-xs font-extrabold text-indigo-700">{user.name.split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span></>
+    ? <><Button href={user.hasVendor?"/dashboard":"/onboarding"}>{user.hasVendor?"Dashboard":"Start selling"}</Button><Link href="/profile" aria-label="Your profile"><UserAvatar name={user.name} src={user.avatarUrl}/></Link></>
     : <><Button href="/login" tone="ghost">Log in</Button><Button href="/signup">Start selling</Button></>;
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
@@ -58,9 +60,7 @@ export function Navbar({user=null}:{user?:NavbarUser}) {
               >
                 {user.hasVendor ? "Dashboard" : "Start selling"}
               </Button>
-              <span className="grid size-9 place-items-center rounded-full bg-indigo-100 text-xs font-extrabold text-indigo-700">
-                {user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
-              </span>
+              <Link href="/profile" aria-label="Your profile"><UserAvatar name={user.name} src={user.avatarUrl}/></Link>
             </>
           ) : (
             <>

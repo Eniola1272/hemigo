@@ -15,6 +15,7 @@ export default function robots(): MetadataRoute.Robots {
         "/onboarding/",
         "/order/",
         "/purchases/",
+        "/profile",
         "/receipt/",
         "/reset-password",
         "/ticket/",

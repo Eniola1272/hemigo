@@ -37,7 +37,7 @@ export async function POST(
   const message = await db.$transaction(async (tx) => {
     const created = await tx.message.create({
       data: { conversationId: id, senderId: user.id, body: parsed.data.body },
-      include: { sender: { select: { id: true, name: true, email: true } } },
+      include: { sender: { select: { id: true, name: true, email: true, avatarUrl: true, googleAvatarUrl: true } } },
     });
     await tx.conversation.update({
       where: { id },
@@ -156,7 +156,7 @@ export async function GET(
   }
   const messages = await db.message.findMany({
     where: { conversationId: id },
-    include: { sender: { select: { id: true, name: true, email: true } } },
+    include: { sender: { select: { id: true, name: true, email: true, avatarUrl: true, googleAvatarUrl: true } } },
     orderBy: { createdAt: "asc" },
   });
   return NextResponse.json({ messages });
@@ -177,4 +177,3 @@ export async function PATCH(
   });
   return NextResponse.json({ success: true });
 }
-

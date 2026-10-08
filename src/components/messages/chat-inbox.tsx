@@ -1,5 +1,7 @@
 "use client";
 
+import { UserAvatar } from "@/components/ui/user-avatar";
+
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,6 +89,8 @@ export type ActiveConversation = {
       id: string;
       name: string | null;
       email: string;
+      avatarUrl?: string | null;
+      googleAvatarUrl?: string | null;
     };
   }>;
 };
@@ -586,9 +590,7 @@ export function ChatInbox({
               <div key={message.id} className={cn("flex gap-2.5", isMe ? "justify-end" : "justify-start")}>
                 {!isMe && (
                   <div className="mt-1 flex-shrink-0">
-                    <span className="grid size-7 place-items-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
-                      {initials(message.sender.name || message.sender.email)}
-                    </span>
+                    <UserAvatar name={message.sender.name || message.sender.email} src={message.sender.avatarUrl || message.sender.googleAvatarUrl} className="size-7 mt-1" />
                   </div>
                 )}
 

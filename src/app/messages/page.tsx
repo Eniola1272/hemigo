@@ -28,7 +28,7 @@ export default async function MessagesPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <Navbar user={{ name: user.name || user.email, hasVendor: Boolean(hasVendor) }} />
+      <Navbar user={{ name: user.name || user.email, avatarUrl: user.avatarUrl || user.googleAvatarUrl, hasVendor: Boolean(hasVendor) }} />
       <div className="mx-auto max-w-3xl px-4 py-16">
         <div className="card p-12 text-center shadow-sm">
           <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">

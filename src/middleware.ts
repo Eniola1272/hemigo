@@ -12,6 +12,7 @@ const noIndexPrefixes = [
   "/onboarding",
   "/order/",
   "/purchases",
+  "/profile",
   "/receipt/",
   "/reset-password",
   "/signup",

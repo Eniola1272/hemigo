@@ -42,7 +42,7 @@ export default async function ConversationPage({
           orderBy: { createdAt: "desc" },
           take: 1,
           include: {
-            sender: { select: { id: true, name: true, email: true } },
+            sender: { select: { id: true, name: true, email: true, avatarUrl: true, googleAvatarUrl: true } },
           },
         },
         order: { select: { orderNumber: true, customerName: true, customerPhone: true } },
@@ -79,7 +79,7 @@ export default async function ConversationPage({
         },
         messages: {
           include: {
-            sender: { select: { id: true, name: true, email: true } },
+            sender: { select: { id: true, name: true, email: true, avatarUrl: true, googleAvatarUrl: true } },
           },
           orderBy: { createdAt: "asc" },
         },
@@ -160,6 +160,7 @@ export default async function ConversationPage({
         id: m.sender.id,
         name: m.sender.name,
         email: m.sender.email,
+        avatarUrl: m.sender.avatarUrl || m.sender.googleAvatarUrl,
       },
     })),
   };
@@ -205,7 +206,7 @@ export default async function ConversationPage({
 
   return (
     <main className="min-h-screen bg-slate-100/70">
-      <Navbar user={{ name: user.name || user.email, hasVendor: Boolean(hasVendor) }} />
+      <Navbar user={{ name: user.name || user.email, avatarUrl: user.avatarUrl || user.googleAvatarUrl, hasVendor: Boolean(hasVendor) }} />
       <div className="mx-auto max-w-[1560px] p-2 sm:p-4 lg:p-6">
         <ChatInbox
           currentUserId={user.id}

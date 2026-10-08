@@ -38,7 +38,7 @@ export default async function ExplorePage({searchParams}:{searchParams:Promise<{
   const windows=await db.sellingWindow.findMany({where:{status:{not:"DRAFT"},vendor:category!=="Everything"?{category}:undefined,OR:[{mode:"SHOP",status:"LIVE"},{mode:"LAUNCH",closesAt:{gt:now}}]},include:{vendor:true,windowProducts:{where:{product:{active:true}},include:{product:true},take:3}},orderBy:[{mode:"asc"},{closesAt:"asc"}],take:48});
   return (
     <main className="min-h-screen bg-slate-50">
-      <Navbar user={user ? { name: user.name || user.email, hasVendor } : null} />
+      <Navbar user={user ? { name: user.name || user.email, avatarUrl: user.avatarUrl || user.googleAvatarUrl, hasVendor } : null} />
       <section className="border-b bg-white">
         <div className="container-shell py-14">
           <p className="eyebrow text-indigo-700">Discover</p>
@@ -175,4 +175,3 @@ export default async function ExplorePage({searchParams}:{searchParams:Promise<{
     </main>
   );
 }
-

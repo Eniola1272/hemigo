@@ -89,6 +89,12 @@ The local mock is explicit. To test the complete paid-order path without contact
 
 ## Google sign-in
 
+### Profile pictures
+
+Signed-in buyers and vendors can open `/profile` from their navigation avatar; vendors can also upload in Dashboard Settings. JPG, PNG and WebP uploads (up to 2 MB) use `BLOB_READ_WRITE_TOKEN` and public Vercel Blob storage. Uploaded pictures override Google photos; removing an upload restores the saved Google photo or initials. Failed image loads fall back to initials.
+
+Deploy the `20261008000000_user_avatars` migration before using this version (`npm run db:deploy`). Existing Google users must sign in with Google again to import their photo. Subsequent Google sign-ins refresh the Google photo without replacing a custom upload. Previous upload objects are retained in Blob storage; resetting the picture changes the account reference, not the stored object.
+
 Create an OAuth 2.0 Web application in Google Cloud, then add this exact authorized redirect URI:
 
 ```text

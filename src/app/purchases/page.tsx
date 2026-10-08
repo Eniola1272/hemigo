@@ -113,7 +113,7 @@ export default async function PurchasesPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <Navbar user={{ name: user.name || user.email, hasVendor: Boolean(hasVendor) }} />
+      <Navbar user={{ name: user.name || user.email, avatarUrl: user.avatarUrl || user.googleAvatarUrl, hasVendor: Boolean(hasVendor) }} />
       <section className="container-shell py-12">
         <p className="eyebrow text-indigo-700">Account portal</p>
         <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-slate-950">My purchases</h1>
@@ -126,4 +126,3 @@ export default async function PurchasesPage() {
     </main>
   );
 }
-

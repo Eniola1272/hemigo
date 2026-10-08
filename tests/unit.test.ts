@@ -1,4 +1,28 @@
 import test from "node:test";
+import { avatarUrl, avatarFileType, googlePictureUrl } from "../src/lib/avatar";
+
+test("uploaded avatars override Google pictures and removing them restores Google", () => {
+  const google = "https://lh3.googleusercontent.com/photo";
+  assert.equal(avatarUrl({ avatarUrl: "https://example.com/upload", googleAvatarUrl: google }), "https://example.com/upload");
+  assert.equal(avatarUrl({ avatarUrl: null, googleAvatarUrl: google }), google);
+  assert.equal(avatarUrl({}), null);
+});
+
+test("Google picture URLs require a trusted HTTPS host", () => {
+  assert.equal(googlePictureUrl("https://lh3.googleusercontent.com/photo"), "https://lh3.googleusercontent.com/photo");
+  for (const value of [undefined, "javascript:alert(1)", "http://lh3.googleusercontent.com/photo", "https://googleusercontent.com.evil.test/photo", "https://user:pass@lh3.googleusercontent.com/photo"]) {
+    assert.equal(googlePictureUrl(value), null);
+  }
+});
+
+test("avatar uploads require matching raster signatures and MIME types", () => {
+  assert.equal(avatarFileType(new Uint8Array([137,80,78,71,13,10,26,10]), "image/png"), "png");
+  assert.equal(avatarFileType(new Uint8Array([255,216,255,224]), "image/jpeg"), "jpg");
+  assert.equal(avatarFileType(new Uint8Array([82,73,70,70,0,0,0,0,87,69,66,80]), "image/webp"), "webp");
+  assert.equal(avatarFileType(new Uint8Array([255,216,255]), "image/png"), null);
+  assert.equal(avatarFileType(new TextEncoder().encode("<svg></svg>"), "image/svg+xml"), null);
+  assert.equal(avatarFileType(new Uint8Array(), "image/jpeg"), null);
+});
 import assert from "node:assert/strict";
 import { formatNaira } from "../src/lib/utils";
 import { checkoutSchema } from "../src/lib/validation/checkout";

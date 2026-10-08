@@ -1,14 +1,16 @@
 "use client";
 
+import { UserAvatar } from "@/components/ui/user-avatar";
+
 import { useEffect, useState, useRef } from "react";
 import { Send, Smile, Paperclip, CheckCheck } from "lucide-react";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 type Item = {
   id: string;
   body: string;
   createdAt: string;
-  sender: { id: string; name: string | null; email: string };
+  sender: { id: string; name: string | null; email: string; avatarUrl?: string | null; googleAvatarUrl?: string | null };
 };
 
 export function MessageThread({
@@ -65,9 +67,7 @@ export function MessageThread({
               className={cn("flex gap-2.5", isMe ? "justify-end" : "justify-start")}
             >
               {!isMe && (
-                <span className="grid size-7 place-items-center rounded-full bg-slate-200 text-xs font-bold text-slate-700 mt-1 flex-shrink-0">
-                  {initials(message.sender.name || message.sender.email)}
-                </span>
+                <UserAvatar name={message.sender.name || message.sender.email} src={message.sender.avatarUrl || message.sender.googleAvatarUrl} className="size-7 mt-1" />
               )}
               <div className="max-w-[80%] sm:max-w-[70%]">
                 <div

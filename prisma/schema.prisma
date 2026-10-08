@@ -109,6 +109,8 @@ model User {
   email                    String                    @unique
   passwordHash             String
   name                     String?
+  avatarUrl                String?
+  googleAvatarUrl          String?
   emailVerifiedAt          DateTime?
   vendors                  VendorProfile[]
   memberships              VendorMember[]

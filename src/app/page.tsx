@@ -73,7 +73,7 @@ export default async function Home() {
       <Navbar
         user={
           currentUser
-            ? { name: currentUser.name || currentUser.email, hasVendor }
+            ? { name: currentUser.name || currentUser.email, avatarUrl: currentUser.avatarUrl || currentUser.googleAvatarUrl, hasVendor }
             : null
         }
       />

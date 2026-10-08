@@ -6,7 +6,8 @@ import { createSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { notifyAdminNewUser } from "@/lib/admin-notifications";
 import { getAppUrl } from "@/lib/url";
-type GoogleUser={sub:string;email:string;email_verified:boolean;name?:string};
+import { googlePictureUrl } from "@/lib/avatar";
+type GoogleUser={sub:string;email:string;email_verified:boolean;name?:string;picture?:string};
 export async function GET(request:Request){
   const url=new URL(request.url);
   const code=url.searchParams.get("code");
@@ -53,6 +54,8 @@ export async function GET(request:Request){
       }).catch((err) => console.warn("[Admin notify error on google signup]", err));
     }
   }
+  const picture = googlePictureUrl(profile.picture);
+  if (picture) await db.user.update({ where: { id: user.id }, data: { googleAvatarUrl: picture } });
   await createSession(user.id);
   const hasVendor=Boolean(await db.vendorMember.findFirst({where:{userId:user.id},select:{id:true}}));
   return NextResponse.redirect(new URL(next==="/dashboard"&&!hasVendor?"/onboarding":next,request.url));

@@ -27,6 +27,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
       workspace={vendor.name}
       category={vendor.category}
       userName={user.name ?? user.email}
+      userAvatarUrl={user.avatarUrl || user.googleAvatarUrl}
       openOrders={openOrders}
       unreadMessages={unreadMessages}
       subscriptionPastDue={subStatus.isPastDue}
@@ -35,4 +36,3 @@ export default async function Layout({ children }: { children: React.ReactNode }
     </DashboardShell>
   );
 }
-
