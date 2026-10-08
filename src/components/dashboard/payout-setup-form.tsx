@@ -51,10 +51,42 @@ export function PayoutSetupForm({ vendor }: { vendor: PayoutVendor }) {
         <Field label="Bank name">
           <Input
             name="bankName"
+            list="nigerian-banks"
             defaultValue={vendor.bankName ?? ""}
-            placeholder="Guaranty Trust Bank"
+            placeholder="e.g. Guaranty Trust Bank, Zenith, Access…"
             required
           />
+          <datalist id="nigerian-banks">
+            <option value="Access Bank" />
+            <option value="Citibank Nigeria" />
+            <option value="Ecobank Nigeria" />
+            <option value="Fidelity Bank" />
+            <option value="First Bank of Nigeria" />
+            <option value="First City Monument Bank (FCMB)" />
+            <option value="Globus Bank" />
+            <option value="Guaranty Trust Bank" />
+            <option value="Heritage Bank" />
+            <option value="Jaiz Bank" />
+            <option value="Keystone Bank" />
+            <option value="Kuda Bank" />
+            <option value="Moniepoint Microfinance Bank" />
+            <option value="OPay Digital Services" />
+            <option value="PalmPay" />
+            <option value="Polaris Bank" />
+            <option value="PremiumTrust Bank" />
+            <option value="Providus Bank" />
+            <option value="Stanbic IBTC Bank" />
+            <option value="Standard Chartered Bank" />
+            <option value="Sterling Bank" />
+            <option value="Taj Bank" />
+            <option value="Titan Bank" />
+            <option value="Union Bank of Nigeria" />
+            <option value="United Bank for Africa (UBA)" />
+            <option value="Unity Bank" />
+            <option value="VFD Microfinance Bank" />
+            <option value="Wema Bank" />
+            <option value="Zenith Bank" />
+          </datalist>
         </Field>
         <Field label="10-digit account number">
           <Input

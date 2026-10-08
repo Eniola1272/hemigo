@@ -1,5 +1,58 @@
-import { Search, Users } from "lucide-react";
+import { CustomerDirectory, CustomerSummary } from "@/components/dashboard/customer-directory";
 import { requireVendor } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { formatNaira, initials } from "@/lib/utils";
-export default async function CustomersPage(){const{vendor}=await requireVendor();const orders=await db.order.findMany({where:{vendorId:vendor.id,status:"PAID"},orderBy:{createdAt:"desc"}});const map=new Map<string,{name:string;phone:string;orders:number;spent:number}>();for(const order of orders){const key=order.customerPhone;const customer=map.get(key)??{name:order.customerName,phone:order.customerPhone,orders:0,spent:0};customer.orders++;customer.spent+=order.totalKobo;map.set(key,customer)}const customers=Array.from(map.values()).sort((a,b)=>b.spent-a.spent);const returning=customers.filter(c=>c.orders>1).length;const average=orders.length?Math.round(orders.reduce((s,o)=>s+o.totalKobo,0)/orders.length):0;return <div className="space-y-7"><div><h1 className="text-3xl font-bold">Customers</h1><p className="mt-2 text-slate-500">People who have placed paid orders with you.</p></div><div className="grid gap-4 sm:grid-cols-3"><div className="card p-5"><Users className="text-indigo-700"/><p className="mt-5 text-2xl font-bold">{customers.length}</p><p className="text-sm text-slate-500">All customers</p></div><div className="card p-5"><p className="text-sm text-slate-500">Returning customers</p><p className="mt-5 text-2xl font-bold">{customers.length?Math.round(returning/customers.length*100):0}%</p></div><div className="card p-5"><p className="text-sm text-slate-500">Average order value</p><p className="mt-5 text-2xl font-bold">{formatNaira(average)}</p></div></div><section className="card overflow-hidden"><div className="flex items-center gap-2 border-b p-4"><Search size={17}/><input className="w-full outline-none" placeholder="Search customers"/></div>{customers.length?customers.map(customer=><div key={customer.phone} className="flex items-center gap-4 border-b p-4"><span className="grid size-10 place-items-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">{initials(customer.name)}</span><div className="flex-1"><p className="font-semibold">{customer.name}</p><p className="text-sm text-slate-500">{customer.phone}</p></div><div className="text-right"><p className="font-semibold">{customer.orders} orders</p><p className="text-xs text-slate-500">{formatNaira(customer.spent)} spent</p></div></div>):<p className="p-10 text-center text-slate-500">Customers appear after their first paid order.</p>}</section></div>}
+
+export default async function CustomersPage() {
+  const { vendor } = await requireVendor();
+  const orders = await db.order.findMany({
+    where: { vendorId: vendor.id, status: "PAID" },
+    select: {
+      customerName: true,
+      customerPhone: true,
+      customerEmail: true,
+      totalKobo: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const map = new Map<string, CustomerSummary>();
+  for (const order of orders) {
+    const key = order.customerPhone;
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, {
+        name: order.customerName,
+        phone: order.customerPhone,
+        email: order.customerEmail ?? null,
+        ordersCount: 1,
+        totalSpentKobo: order.totalKobo,
+        lastOrderAt: order.createdAt.toISOString(),
+      });
+    } else {
+      existing.ordersCount++;
+      existing.totalSpentKobo += order.totalKobo;
+      if (!existing.email && order.customerEmail) {
+        existing.email = order.customerEmail;
+      }
+    }
+  }
+
+  const customers = Array.from(map.values()).sort(
+    (a, b) => b.totalSpentKobo - a.totalSpentKobo
+  );
+
+  return (
+    <div className="space-y-7">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-950">Customers</h1>
+        <p className="mt-1 text-slate-500">
+          Manage your customer directory, analyze repeat purchase loyalty, and reach out via WhatsApp, phone, or email.
+        </p>
+      </div>
+
+      <CustomerDirectory customers={customers} vendorName={vendor.name} />
+    </div>
+  );
+}
+

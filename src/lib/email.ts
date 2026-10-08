@@ -360,3 +360,66 @@ export async function sendNewMessageNotificationEmail(params: {
     html,
   });
 }
+
+export async function sendCopywritingRequestNotificationEmails(params: {
+  vendorName: string;
+  vendorEmail: string;
+  audience: string;
+  tone: string;
+  notes?: string | null;
+  windowName?: string | null;
+  isFree: boolean;
+}) {
+  const url = `${getAppUrl()}/dashboard/services/copywriting`;
+
+  // 1. Send confirmation to the vendor
+  const vendorHtml = emailLayout({
+    title: "We received your copywriting brief! ✨",
+    previewText: `Your launch copy request for ${params.vendorName} is being reviewed.`,
+    bodyHtml: `
+      <p>Hello <strong>${params.vendorName}</strong>,</p>
+      <p>Thank you for requesting professional sales copy for your launch.</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 6px;"><strong>Target Audience:</strong> ${params.audience}</p>
+        <p style="margin: 0 0 6px;"><strong>Tone:</strong> ${params.tone}</p>
+        ${params.windowName ? `<p style="margin: 0 0 6px;"><strong>Hemigo Window:</strong> ${params.windowName}</p>` : ""}
+        ${params.notes ? `<p style="margin: 0;"><strong>Notes:</strong> ${params.notes}</p>` : ""}
+      </div>
+      <p>Our copywriters will draft your high-converting storefront copy, WhatsApp broadcast, and social captions. You will find them in your dashboard once ready.</p>
+    `,
+    actionButton: {
+      label: "View Copywriting Service",
+      url,
+    },
+  });
+
+  await sendEmail({
+    to: params.vendorEmail,
+    subject: "✨ Copywriting brief received — Hemigo",
+    html: vendorHtml,
+  });
+
+  // 2. Alert the internal team
+  const internalEmail = process.env.NOTIFICATION_INTERNAL_EMAIL || "hello@hemigo.com.ng";
+  const internalHtml = emailLayout({
+    title: `New Copywriting Request: ${params.vendorName}`,
+    previewText: `New brief from ${params.vendorName} (${params.isFree ? "Free first request" : "Paid"})`,
+    bodyHtml: `
+      <p>A vendor just submitted a new copywriting request on Hemigo:</p>
+      <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 6px;"><strong>Vendor:</strong> ${params.vendorName} (${params.vendorEmail})</p>
+        <p style="margin: 0 0 6px;"><strong>Type:</strong> ${params.isFree ? "First Request (Free)" : "Standard"}</p>
+        <p style="margin: 0 0 6px;"><strong>Audience:</strong> ${params.audience}</p>
+        <p style="margin: 0 0 6px;"><strong>Tone:</strong> ${params.tone}</p>
+        ${params.windowName ? `<p style="margin: 0 0 6px;"><strong>Window:</strong> ${params.windowName}</p>` : ""}
+        ${params.notes ? `<p style="margin: 0;"><strong>Notes:</strong> ${params.notes}</p>` : ""}
+      </div>
+    `,
+  });
+
+  await sendEmail({
+    to: internalEmail,
+    subject: `📝 [Brief] ${params.vendorName}: ${params.tone} copy requested`,
+    html: internalHtml,
+  });
+}
