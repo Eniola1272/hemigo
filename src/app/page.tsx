@@ -91,7 +91,7 @@ export default async function Home() {
           </h1>
 
           {/* Subtitle */}
-          <p className="mx-auto mt-5 max-w-xl text-base sm:text-lg text-slate-600 leading-relaxed">
+          <p className="mx-auto mt-5 max-w-xl text-sm sm:text-lg text-slate-600 leading-relaxed">
             One calm destination to launch your store, set your order deadline, and fulfill without chaos.
           </p>
 
@@ -128,7 +128,7 @@ export default async function Home() {
           <h2 className="mx-auto max-w-3xl text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl sm:leading-tight">
             The only commerce platform your social business will ever need
           </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-base sm:text-lg text-slate-600 leading-relaxed">
+          <p className="mx-auto mt-5 max-w-2xl text-sm sm:text-lg text-slate-600 leading-relaxed">
             Explore batch selling, automate your inventory limits, and eliminate WhatsApp screenshot chasing for good.
           </p>
           <div className="mt-8 flex justify-center">

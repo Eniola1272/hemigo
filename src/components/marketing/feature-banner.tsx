@@ -31,12 +31,12 @@ export function FeatureBanner() {
               Automated fulfillment prep &amp; order lists
             </h2>
 
-            <p className="mt-5 text-base sm:text-lg leading-relaxed text-slate-300">
+            <p className="mt-5 text-sm sm:text-lg leading-relaxed text-slate-300">
               Side-step the chaos of counting manual WhatsApp messages. We calculate the exact quantities of each dish, item, or ticket sold so prep day feels like a breeze.
             </p>
 
             {/* Bullet Highlights */}
-            <div className="mt-8 space-y-3.5 text-sm sm:text-base text-slate-200">
+            <div className="mt-8 space-y-3.5 text-sm text-slate-200">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-400" />
                 <span>Exact item counts totalled automatically — zero scrap paper math</span>

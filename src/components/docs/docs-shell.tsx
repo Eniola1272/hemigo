@@ -365,7 +365,7 @@ export function DocsShell({ initialSlug = "introduction", user = null }: Props) 
             </div>
 
             {/* Overview Section */}
-            <div className="prose prose-slate mb-10 max-w-none text-base leading-relaxed text-slate-700">
+            <div className="prose prose-slate mb-10 max-w-none text-sm leading-relaxed text-slate-700">
               <p className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-5 font-normal text-indigo-950 leading-relaxed">
                 {activeArticle.content.overview}
               </p>
@@ -382,7 +382,7 @@ export function DocsShell({ initialSlug = "introduction", user = null }: Props) 
                   <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                     {section.heading}
                   </h2>
-                  <p className="text-base leading-relaxed text-slate-600">
+                  <p className="text-sm leading-relaxed text-slate-600">
                     {section.body}
                   </p>
 

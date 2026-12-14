@@ -6,6 +6,8 @@ import { FulfillButton } from "@/components/dashboard/fulfill-button";
 import { requireVendor } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatNaira } from "@/lib/utils";
+import { getAppUrl } from "@/lib/url";
+import { InvoiceShare } from "@/components/dashboard/invoice-share";
 
 export default async function OrderDetail({
   params,
@@ -18,11 +20,21 @@ export default async function OrderDetail({
     where: { id, vendorId: vendor.id },
     include: {
       items: true,
+      invoice: true,
       payments: { where: { status: "SUCCESS" }, take: 1 },
     },
   });
 
   if (!order) notFound();
+
+  const invoice = order.invoice;
+  const now = new Date();
+  const payable = invoice?.status === "UNPAID" && invoice.dueAt > now &&
+    order.status === "RESERVED" && Boolean(order.customerEmail) &&
+    (!order.reservationExpiresAt || order.reservationExpiresAt > now);
+  const displayDate = new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos",
+  });
 
   const cleanPhone = order.customerPhone?.replace(/\D/g, "");
   const waPhone = cleanPhone?.startsWith("0") ? `234${cleanPhone.slice(1)}` : cleanPhone;
@@ -122,6 +134,26 @@ export default async function OrderDetail({
         </div>
 
         <div className="space-y-4 p-6 sm:p-8">
+          {invoice && <InvoiceShare key={`${invoice.id}-${invoice.status}-${payable}`} invoice={{
+            number: invoice.invoiceNumber,
+            orderNumber: order.orderNumber,
+            vendor: vendor.name,
+            customer: order.customerName,
+            issued: displayDate.format(invoice.createdAt),
+            due: displayDate.format(invoice.dueAt),
+            status: invoice.status === "PAID" ? "Paid" : payable ? "Payment due" : "Closed",
+            items: order.items.map(({ productName, quantity, unitPriceKobo, lineTotalKobo }) => ({
+              productName, quantity, unitPriceKobo, lineTotalKobo,
+            })),
+            subtotal: order.subtotalKobo,
+            delivery: order.deliveryFeeKobo,
+            total: invoice.amountKobo,
+            paymentUrl: payable ? `${getAppUrl()}/invoice/${invoice.publicToken}` : null,
+            payableUntil: Math.min(invoice.dueAt.getTime(), order.reservationExpiresAt?.getTime() ?? Infinity),
+            bank: payable && vendor.bankName && vendor.accountName && vendor.accountNumber
+              ? { name: vendor.bankName, accountName: vendor.accountName, accountNumber: vendor.accountNumber }
+              : null,
+          }} />}
           <FulfillButton orderId={order.id} fulfilled={order.fulfillmentStatus === "FULFILLED"} />
 
           <div className="flex flex-wrap gap-2 pt-2">
