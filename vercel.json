@@ -4,7 +4,7 @@
   "crons": [
     {
       "path": "/api/jobs/maintenance",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }

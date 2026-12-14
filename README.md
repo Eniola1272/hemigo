@@ -109,7 +109,9 @@ Create an event in **Dashboard → Events**, then create a ticket-type product l
 
 ## Scheduled maintenance
 
-Call the endpoint below every 5 minutes from the hosting provider’s scheduler:
+The checked-in Vercel cron runs once daily at 00:00 UTC (01:00 WAT) for Hobby testing. Vercel may run it at any point within that hour. Set `CRON_SECRET` so Vercel can authenticate its requests.
+
+Before a commercial launch, use hosting that supports a five-minute cadence. On Vercel Pro, change the schedule in `vercel.json` to `*/5 * * * *`. With an external scheduler, remove the Vercel cron entry and call:
 
 ```text
 POST /api/jobs/maintenance
