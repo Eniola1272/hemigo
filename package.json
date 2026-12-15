@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "tsx --test tests/unit.test.ts",
+    "test:unit": "tsx --test tests/unit.test.ts tests/subscription-recovery.test.ts",
     "test:integration": "tsx --test tests/inventory.integration.test.ts",
     "test:e2e": "node scripts/e2e-smoke.mjs",
     "db:generate": "prisma generate",

@@ -83,6 +83,8 @@ Use a managed PostgreSQL service with automated backups, point-in-time recovery,
 3. Paystack webhook signatures are verified against the raw request body. Events are persisted and processed idempotently.
 4. Vendors enter their bank and account number during onboarding or on the Payouts page. Hemigo resolves the account and creates a Paystack subaccount.
 5. Create a recurring ₦1,000/month plan and set its code as `PAYSTACK_VENDOR_PLAN_CODE`. The subscription uses the same signed webhook endpoint for activation, renewal failure, and cancellation events.
+
+Subscription checkout returns to `NEXT_PUBLIC_APP_URL` by default. If the custom domain is being repaired, set `PAYSTACK_BILLING_CALLBACK_ORIGIN` to a working HTTPS origin for the same deployment where the vendor can sign in. Configure the live Paystack webhook to use the working HTTPS deployment as well. In Billing, **Check payment** verifies the saved pending reference with Paystack, so a missed redirect or webhook does not require another checkout.
 6. Move to live keys only after the domain, HTTPS, email, webhook, settlement calculation, refunds, subscriptions, and support process have been verified.
 
 The local mock is explicit. To test the complete paid-order path without contacting Paystack, start the development server with `PAYSTACK_MOCK_MODE=true`. The application refuses mock payments in production regardless of that variable.

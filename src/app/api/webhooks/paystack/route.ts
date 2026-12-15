@@ -2,9 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { finalizeSuccessfulPayment, notifyOrderPaid } from "@/lib/services/payments";
 import { db } from "@/lib/db";
-import { activateSubscriptionPayment, linkProviderSubscription, updateSubscriptionStatus } from "@/lib/services/subscriptions";
+import { applyPendingSubscriptionPayment, renewSubscriptionPayment, linkProviderSubscription, updateSubscriptionStatus } from "@/lib/services/subscriptions";
 
-type PaystackEvent = { event: string; data: { reference?: string; status?: string; amount?: number; subscription_code?: string; email_token?: string; customer?: { email?: string }; subscription?: { subscription_code?: string } } };
+type PaystackEvent = { event: string; data: { reference?: string; status?: string; amount?: number; currency?: string; subscription_code?: string; email_token?: string; customer?: { email?: string }; subscription?: { subscription_code?: string } } };
 
 export async function POST(request: Request) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -21,8 +21,13 @@ export async function POST(request: Request) {
   await db.webhookEvent.upsert({ where: { eventKey }, update: {}, create: { eventKey, eventType: event.event, payload: event } });
   try {
     if (event.event === "charge.success" && event.data.status === "success" && event.data.reference && typeof event.data.amount === "number") {
-      const subscription = await activateSubscriptionPayment(event.data.reference, undefined, { subscription_code: event.data.subscription_code, email_token: event.data.email_token });
-      if (!subscription) {
+      const { reference, amount, currency, subscription_code } = event.data;
+      if (/^sub[-_]/.test(reference)) {
+        const applied = await applyPendingSubscriptionPayment(reference, amount, currency ?? "");
+        if (!applied && await db.vendorSubscription.findUnique({ where: { pendingReference: reference } })) {
+          throw new Error("Subscription payment amount or currency did not match.");
+        }
+      } else if (!(subscription_code && await renewSubscriptionPayment(subscription_code, amount, currency ?? ""))) {
         const order = await finalizeSuccessfulPayment(event.data.reference, event, event.data.amount);
         await notifyOrderPaid(order.id);
       }
